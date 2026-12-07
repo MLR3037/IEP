@@ -12,6 +12,7 @@ exactly as long as its content.
 | Form definition (sections, fields) | `src/schema.js` |
 | Field → Word template mapping | `src/generate.js` |
 | Word template with `{tags}` | `src/assets/IEP_Template.docx` |
+| Other document forms and Word generation | `src/otherDocuments.js` |
 | Storage | `src/storage/sharepointStore.js` (real) / `localStore.js` (demo) |
 
 **Database.** Each IEP is a JSON file in the **IEP Records** document library, with
@@ -93,9 +94,13 @@ IEP review / reevaluation due dates, and separate IEP and reevaluation meeting-s
   under “Needs, impact & input” follows the primary disability selected under Student & Family Info.
 - **Parent interview:** the form includes short, optional prompts for strengths, concerns, daily routines,
   safety, and future priorities; these prompts are for the interviewer and are not printed as boilerplate.
+- **Participant signatures and excusals:** attending participants and additional attendees have signature
+  lines in the Word document. The Participants section also records people unable to attend and whether
+  attendance and excusal were required.
+- **Service present levels:** add provider-specific present levels, separately from service-delivery
+  statements. Both repeatable sections accept images and appear separately in the generated Word document.
 - **Service delivery statements:** add a statement for each service type in the Services section and
-  paste or upload supporting images. Each statement is included both in the service-delivery portion
-  and as a related-service present level in the Word document; empty related-service present levels are omitted.
+  paste or upload supporting images. Empty present-level entries are omitted.
 - **Standing IEP:** expand a student row and upload the current IEP as a PDF or Word file.
   Enter the meeting date and next annual review date from the document; add the next
   reevaluation date if it is shown. The file is saved in that student's IEP Documents folder;
@@ -134,6 +139,15 @@ Signed-in users need at least read access to the Current Clients list.
 - **Present levels:** the attendance field guides staff to note whether attendance is a concern and document relevant concerns or considerations.
 - **Word document sections:** the General Education Teacher attendee, General Education Preschool Services, and Prior Written Notice sections are omitted.
 - **Race / Ethnicity** use the federal reporting categories (`RACES`, `ETHNICITIES` in `schema.js`).
+- **Other documents:** use the top navigation to fill in the Transfer Student from Within State,
+  Prior Written Notice with Consent for Evaluation, or IEP Amendment in the app and generate a
+  completed Word file, or download the corresponding blank Word template. Each form can
+  prefill student name, SASID, and DOB from a Current Client selection. The transfer form shows fields
+  for only the selected adoption decision, and calculates service hour totals from minutes entered
+  when the IEP is not adopted. Transfer dates use smaller text to fit their table cells; generated
+  fill-ins use black text without highlighting. The Resources tab links to Colorado's procedural
+  safeguards and IEP procedural guidance. Other-document form values are held in the current browser
+  session and are not saved to SharePoint; refreshing or closing the tab clears unsaved entries.
 
 ## Notes
 

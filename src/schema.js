@@ -44,6 +44,10 @@ export const SCHOOL_ENVIRONMENTS = [
   'General education class less than 40% of the time', 'Separate School', 'Residential Facility',
   'Homebound/Hospital', 'Correctional facilities (including short-term detention)',
 ];
+export const PRESENT_LEVEL_PROVIDERS = [
+  'Mental health', 'Speech-language pathologist', 'Occupational therapist', 'Physical therapist',
+  'Board certified behavior analyst', 'Special education teacher', 'Other',
+];
 
 const yn = (key, label, extra = {}) => ({ type: 'yesno', key, label, ...extra });
 
@@ -176,11 +180,16 @@ export const SECTIONS = [
       { type: 'text', key: 'attParent1', label: 'Parent/Guardian/ESP' },
       { type: 'text', key: 'attParent2', label: 'Parent/Guardian/ESP (2)' },
       { type: 'text', key: 'attSped', label: 'Special Education Director or Designee' },
+      { type: 'text', key: 'attDistrictRep', label: 'District Representative' },
       { type: 'text', key: 'attSpedTeacher', label: 'Special Education Teacher/Provider' },
       { type: 'text', key: 'cmName', label: 'Case manager (for IEP record metadata)' },
       { type: 'repeat', key: 'others', label: 'Others in attendance', itemLabel: 'Attendee', fields: [
         { type: 'text', key: 'oName', label: 'Name' }, { type: 'text', key: 'oTitle', label: 'Title' },
         { type: 'text', key: 'oAgency', label: 'Area/agency represented' }] },
+      { type: 'repeat', key: 'absentPeople', label: 'The following people were unable to attend', itemLabel: 'Person', fields: [
+        { type: 'text', key: 'name', label: 'Name' }, { type: 'text', key: 'title', label: 'Title' },
+        { type: 'bool', key: 'unableToAttend', label: 'Unable to attend', default: true },
+        { type: 'bool', key: 'excusalRequired', label: 'Excusal required' }] },
     ],
   },
   {
@@ -219,7 +228,10 @@ export const SECTIONS = [
       { type: 'heading', label: 'Vineland-III' },
       { type: 'textareaImages', key: 'vinelandSummary', label: 'Summary from BCBA' },
       { type: 'image', key: 'vinelandImage', label: 'Vineland-III score grid', help: 'Upload an image or focus this area and paste a copied image. It will be embedded in the generated Word document.' },
-      { type: 'note', label: 'Related-service present levels in the Word document are taken from the service delivery statements entered in the Services section.' },
+      { type: 'repeat', key: 'presentLevels', label: 'Present levels by service provider', itemLabel: 'Present level', fields: [
+        { type: 'select', key: 'provider', label: 'Service provider', options: PRESENT_LEVEL_PROVIDERS },
+        { type: 'textareaImages', key: 'level', label: 'Present levels' },
+      ] },
       { type: 'heading', label: 'Needs, impact & input' },
       { type: 'textareaImages', key: 'transitionAssessment', label: 'Age-appropriate transition assessment process (age 15+ / end of 9th grade)', showIf: tOn },
       { type: 'derivedText', key: 'disabilityType', label: 'Primary disability (automatically from Student & Family Info)' },
@@ -387,7 +399,10 @@ export function missingRequired(d) {
 }
 
 export function defaultData() {
-  const d = { pronoun: 'their', others: [], prevGoals: [], goals: [], services: [], serviceDeliveryStatements: [] };
+  const d = {
+    pronoun: 'their', others: [], absentPeople: [], prevGoals: [], goals: [], services: [],
+    serviceDeliveryStatements: [], presentLevels: [],
+  };
   for (const s of SECTIONS) for (const f of s.fields) if (f.default !== undefined) d[f.key] = f.default;
   return d;
 }

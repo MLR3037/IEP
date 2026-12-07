@@ -5,6 +5,8 @@ import Caseload from './caseload/Caseload.jsx';
 import { loadSharePointCaseload, demoCaseload, iepFromStudent } from './caseload/source.js';
 import { Field } from './Fields.jsx';
 import { renderDocx, fileNameFor, fmtDate } from './generate.js';
+import { OtherDocuments, Resources } from './OtherDocuments.jsx';
+import { defaultOtherDocumentData } from './otherDocuments.js';
 import { localStore } from './storage/localStore.js';
 import { sharepointStore, spConfigured } from './storage/sharepointStore.js';
 import tplUrl from './assets/IEP_Template.docx?url';
@@ -62,6 +64,11 @@ export default function App() {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState('caseload');
+  const [otherDocumentKind, setOtherDocumentKind] = useState('transfer');
+  const [otherDocumentBusy, setOtherDocumentBusy] = useState(false);
+  const [otherDocumentError, setOtherDocumentError] = useState('');
+  const [otherDocumentNotice, setOtherDocumentNotice] = useState('');
+  const [otherDocumentForms, setOtherDocumentForms] = useState(defaultOtherDocumentData);
   const [showStudentSelector, setShowStudentSelector] = useState(false);
   const [caseload, setCaseload] = useState(null);
   const [clLoading, setClLoading] = useState(false);
@@ -300,6 +307,8 @@ export default function App() {
           <nav className="topnav">
             <button className={view === 'caseload' ? 'on' : ''} onClick={() => setView('caseload')}>Caseload</button>
             <button className={view === 'iep' ? 'on' : ''} onClick={() => setView('iep')}>IEPs</button>
+            <button className={view === 'otherDocuments' ? 'on' : ''} onClick={() => setView('otherDocuments')}>Other documents</button>
+            <button className={view === 'resources' ? 'on' : ''} onClick={() => setView('resources')}>Resources</button>
           </nav></div>
         <div className="where">{store.kind === 'local'
           ? <span className="warn">Demo mode — saved in this browser only. Don’t enter real student information.</span>
@@ -311,6 +320,15 @@ export default function App() {
           onRefresh={loadCaseload} onSaveDates={caseload?.saveDates} onSaveChecklist={caseload?.saveChecklist}
           onUploadStandingIep={caseload?.uploadStandingIep}
           onOpenIep={open} onStartIep={startForStudent} />
+      ) : view === 'otherDocuments' ? (
+        <OtherDocuments forms={otherDocumentForms} setForms={setOtherDocumentForms}
+          kind={otherDocumentKind} setKind={setOtherDocumentKind}
+          busy={otherDocumentBusy} setBusy={setOtherDocumentBusy}
+          error={otherDocumentError} setError={setOtherDocumentError}
+          notice={otherDocumentNotice} setNotice={setOtherDocumentNotice}
+          students={selectableStudents} studentLoading={clLoading} studentError={clError} />
+      ) : view === 'resources' ? (
+        <Resources />
       ) : <>
       <aside className="side">
         <button className="primary block" onClick={() => create()}>+ New IEP</button>

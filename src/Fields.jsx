@@ -178,6 +178,7 @@ export function Field({ f, data, set, idPrefix = '', rootData = data }) {
     case 'number':
     case 'date':
       return <div className={'field ' + f.type}>{label}<input id={id} type={f.type} value={v ?? ''}
+        min={f.min} max={f.max} step={f.step}
         placeholder={typeof f.placeholder === 'function' ? f.placeholder(data) : f.placeholder}
         onChange={e => set(f.key, f.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)} />{help}</div>;
     case 'textarea':
@@ -264,7 +265,10 @@ export function Field({ f, data, set, idPrefix = '', rootData = data }) {
 }
 
 function Repeat({ f, items, rootData, onChange }) {
-  const make = () => (f.key === 'goals' ? newGoal() : {});
+  const make = () => ({
+    ...(f.key === 'goals' ? newGoal() : {}),
+    ...Object.fromEntries(f.fields.filter(field => field.default !== undefined).map(field => [field.key, field.default])),
+  });
   const upd = (i, key, value) => onChange(items.map((it, j) => (j === i
     ? { ...it, ...(typeof key === 'object' ? key : { [key]: value }) }
     : it)));

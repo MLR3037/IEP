@@ -12,8 +12,13 @@ const d = {
   primaryDisabilityPre: 'Autism Spectrum Disorder', primaryDisabilityPost: 'Autism Spectrum Disorder', secondaryDisabilityPre: 'None', secondaryDisabilityPost: 'Speech or Language Impairment',
   homeLanguage: 'Other', homeLanguageOther: 'Tagalog', studentLanguage: 'English', lep: 'n', interp: 'n', esp: 'n',
   g1Name: 'Pat Sample', g1Email: 'pat@example.com', g1Phone: '303-555-0100', g1Address: '123 Main St\nArvada, CO 80002',
-  ps: 'y', attStudent: 'Jordan Sample', attParent1: 'Pat Sample', attSped: 'Maddie Reid', attGenEd: 'A. Teacher', attSpedTeacher: 'B. Teacher',
+  ps: 'y', attStudent: 'Jordan Sample', attParent1: 'Pat Sample', attSped: 'Maddie Reid',
+  attDistrictRep: 'A. District Rep', attSpedTeacher: 'B. Teacher',
   others: [{ oName: 'C. Clinician', oTitle: 'BCBA', oAgency: 'Evoke' }, { oName: 'D. Therapist', oTitle: 'LCSW', oAgency: 'Evoke' }],
+  absentPeople: [
+    { name: 'E. Absent', title: 'SLP', unableToAttend: true, excusalRequired: true },
+    { name: 'F. Absent', title: 'OT', unableToAttend: true, excusalRequired: false },
+  ],
   attendingSince: 'August 2023', enjoys: 'building with LEGO and music class', staffDescribe: 'curious and kind',
   academicReportedBy: 'B. Teacher', academicRecordReview: long, dailyWork: 'Line one\nLine two\nLine three', attendance: '94%',
   prevGoals: [{ domain: 'Reading', prevGoal: 'Read 20 CVC words', progress: 'Met', recommendation: 'Continue' },
@@ -47,8 +52,18 @@ fs.writeFileSync('test/out.docx', renderDocx(tpl, d));
 fs.writeFileSync('test/empty.docx', renderDocx(tpl, {}));
 assert.doesNotMatch(sampleDocument, /ACCESS Scores|Alternate ACCESS Scores/);
 assert.doesNotMatch(sampleDocument, /General Education Teacher|Prior Written Notice|General Education Preschool Services|Case Manager:/);
+assert.match(sampleDocument, /District Representative/);
+for (const name of ['Jordan Sample', 'Pat Sample', 'Maddie Reid', 'A. District Rep', 'B. Teacher', 'C. Clinician', 'D. Therapist']) {
+  assert.match(sampleDocument, new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s\\S]*Signature:`));
+}
+assert.match(sampleDocument, /A\. District Rep[\s\S]*Signature:/);
+assert.match(sampleDocument, /C\. Clinician[\s\S]*Signature:/);
+assert.match(sampleDocument, /The following people were unable to attend/);
+assert.match(sampleDocument, /Name[\s\S]*Title[\s\S]*Unable to attend[\s\S]*Excusal required/);
+assert.match(sampleDocument, /E\. Absent[\s\S]*SLP[\s\S]*☒[\s\S]*☒/);
+assert.match(sampleDocument, /F\. Absent[\s\S]*OT[\s\S]*☒[\s\S]*☐/);
 assert.doesNotMatch(sampleDocument, /Academic Record Review from latest Evaluation Report|Postsecondary Transition Plan|Measurable Post-School Goals/);
-assert.doesNotMatch(sampleDocument, /strengths and areas of need in communication|Speech and Language Present Levels|Occupational Therapy Present Levels|Physical Therapy Present Levels|Social Emotional and Mental Health Present Levels|Service Delivery Statement Present Levels/);
+assert.doesNotMatch(sampleDocument, /strengths and areas of need in communication|Speech and Language Present Levels|Occupational Therapy Present Levels|Physical Therapy Present Levels|Social Emotional and Mental Health Present Levels/);
 assert.match(sampleDocument, /interviewed Jordan’s parent\/guardian, Pat Sample, on 10\/20\/2026/);
 assert.equal((sampleDocument.match(/Academic Present Levels/g) || []).length, 1);
 assert.match(sampleDocument, /Student Needs and Impact of Disability/);
@@ -90,12 +105,30 @@ const serviceStatement = {
   statement: 'Jordan communicates with gestures and a speech-generating device.',
   statementImages: [{ data: 'data:image/jpeg;base64,/9j/2Q==', mimeType: 'image/jpeg', width: 1, height: 1 }],
 };
-const withServiceStatement = renderDocx(tpl, { ...d, serviceDeliveryStatements: [serviceStatement] });
+const secondServiceStatement = {
+  serviceType: 'Mental health',
+  statement: 'Jordan receives counseling support.',
+};
+const presentLevel = {
+  provider: 'Occupational therapist',
+  level: 'Jordan uses adapted utensils during lunch.',
+  levelImages: [{ data: 'data:image/jpeg;base64,/9j/2Q==', mimeType: 'image/jpeg', width: 1, height: 1 }],
+};
+const withServiceStatement = renderDocx(tpl, {
+  ...d, serviceDeliveryStatements: [serviceStatement, secondServiceStatement],
+  presentLevels: [{ provider: '', level: '' }, presentLevel],
+});
 const serviceStatementXml = new PizZip(withServiceStatement).file('word/document.xml').asText();
-assert.equal((serviceStatementXml.match(/Jordan communicates with gestures/g) || []).length, 2);
+assert.equal((serviceStatementXml.match(/Jordan communicates with gestures/g) || []).length, 1);
+assert.equal((serviceStatementXml.match(/Jordan receives counseling support/g) || []).length, 1);
+assert.equal((serviceStatementXml.match(/Jordan uses adapted utensils/g) || []).length, 1);
 assert.equal((serviceStatementXml.match(/<w:drawing>/g) || []).length, 2);
-assert.match(serviceStatementXml, /Service Delivery Statement Present Levels/);
+assert.match(serviceStatementXml, /Present Levels/);
+assert.match(serviceStatementXml, /Speech-language/);
+assert.match(serviceStatementXml, /Occupational therapist/);
+assert.match(serviceStatementXml, /Service delivery statement — Mental health/);
 
 const noServiceStatements = renderText({ ...d, serviceDeliveryStatements: [] });
-assert.doesNotMatch(noServiceStatements, /Service Delivery Statement Present Levels/);
+assert.doesNotMatch(noServiceStatements, /Present Levels[\s\S]*Occupational therapist/);
+assert.doesNotMatch(noServiceStatements, /Service delivery statement —/);
 console.log('ok');

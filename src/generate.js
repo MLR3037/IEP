@@ -85,6 +85,11 @@ function removeParagraphsWithExactText(xml, text) {
   return removeRanges(xml, ranges);
 }
 
+function withSignatureLine(name) {
+  const value = (name || '').trim();
+  return value ? `${value}\nSignature: __________________________` : '';
+}
+
 function removeRowsContaining(xml, text) {
   const paragraphs = elementRanges(xml, 'w:p');
   const rows = elementRanges(xml, 'w:tr');
@@ -149,6 +154,20 @@ function replaceParagraphTag(xml, tag, replacement) {
   return xml.slice(0, paragraph.start) + replaced + xml.slice(paragraph.end);
 }
 
+function replaceParagraphWithLoop(xml, tag, collection, entryText) {
+  const paragraph = paragraphForText(xml, tag);
+  if (!paragraph) throw new Error(`The IEP template is missing the ${tag} paragraph.`);
+  const current = xml.slice(paragraph.start, paragraph.end);
+  const properties = current.match(/<w:pPr\b[\s\S]*?<\/w:pPr>/)?.[0] || '';
+  const makeParagraph = text => `<w:p>${properties}<w:r><w:t xml:space="preserve">${text}</w:t></w:r></w:p>`;
+  const replacement = [
+    makeParagraph(`{#${collection}}`),
+    makeParagraph(entryText),
+    makeParagraph(`{/${collection}}`),
+  ].join('');
+  return xml.slice(0, paragraph.start) + replacement + xml.slice(paragraph.end);
+}
+
 function getServiceDeliveryStatements(data) {
   const entries = Array.isArray(data.serviceDeliveryStatements) ? [...data.serviceDeliveryStatements] : [];
   if (data.mhServiceDelivery?.trim()) entries.push({ serviceType: 'Mental health', statement: data.mhServiceDelivery });
@@ -157,15 +176,48 @@ function getServiceDeliveryStatements(data) {
     && (entry.statement?.trim() || (Array.isArray(entry.statementImages) && entry.statementImages.some(image => image?.data))));
 }
 
+function getPresentLevels(data) {
+  return (Array.isArray(data.presentLevels) ? data.presentLevels : [])
+    .map((entry, index) => ({
+      index,
+      provider: entry.provider === 'Other' ? entry.providerOther : entry.provider,
+      level: entry.level,
+      levelImages: entry.levelImages,
+    }))
+    .filter(entry => entry.provider?.trim()
+      && (entry.level?.trim() || (Array.isArray(entry.levelImages) && entry.levelImages.some(image => image?.data))));
+}
+
+function appendAbsentPeopleTable(xml) {
+  const heading = paragraphForText(xml, 'The following persons were also in attendance at the meeting:');
+  const tables = elementRanges(xml, 'w:tbl');
+  const table = heading && smallestContaining(tables, heading);
+  if (!table) throw new Error('The IEP template is missing the participants table.');
+  const section = `
+<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/><w:gridSpan w:val="12"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="80"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>The following people were unable to attend</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="808080"/><w:left w:val="single" w:sz="4" w:color="808080"/><w:bottom w:val="single" w:sz="4" w:color="808080"/><w:right w:val="single" w:sz="4" w:color="808080"/><w:insideH w:val="single" w:sz="4" w:color="808080"/><w:insideV w:val="single" w:sz="4" w:color="808080"/></w:tblBorders></w:tblPr>
+<w:tblGrid><w:gridCol w:w="2700"/><w:gridCol w:w="2700"/><w:gridCol w:w="2700"/><w:gridCol w:w="2700"/></w:tblGrid>
+<w:tr><w:tc><w:tcPr><w:tcW w:w="2700" w:type="dxa"/><w:shd w:fill="D9D9D9"/></w:tcPr><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Name</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:w="2700" w:type="dxa"/><w:shd w:fill="D9D9D9"/></w:tcPr><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Title</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:w="2700" w:type="dxa"/><w:shd w:fill="D9D9D9"/></w:tcPr><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Unable to attend</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:w="2700" w:type="dxa"/><w:shd w:fill="D9D9D9"/></w:tcPr><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Excusal required</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr><w:tc><w:tcPr><w:tcW w:w="2700" w:type="dxa"/></w:tcPr><w:p><w:r><w:t>{#absentPeople}{absentName}</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:w="2700" w:type="dxa"/></w:tcPr><w:p><w:r><w:t>{absentTitle}</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:w="2700" w:type="dxa"/></w:tcPr><w:p><w:r><w:t>{unableToAttend}</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:w="2700" w:type="dxa"/></w:tcPr><w:p><w:r><w:t>{excusalRequired}{/absentPeople}</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:tc></w:tr>`;
+  const insertionPoint = table.end - '</w:tbl>'.length;
+  return xml.slice(0, insertionPoint) + section + xml.slice(insertionPoint);
+}
+
 function pruneTemplate(zip, data) {
   const documentFile = zip.file('word/document.xml');
   if (!documentFile) throw new Error('The IEP template is missing its document body.');
   let xml = documentFile.asText();
 
   if (data.lep !== 'y') xml = removeRowsContaining(xml, '{accessScores}');
-  xml = removeParagraphsContaining(xml, '{attGenEd}');
-  xml = removeParagraphsContaining(xml, 'General Education Teacher');
-  xml = removeParagraphsContaining(xml, 'IDEA 300.321(a)(2)');
+  xml = replaceText(xml, 'General Education Teacher', 'District Representative');
+  xml = replaceText(xml, 'IDEA 300.321(a)(2)', 'IDEA 300.321(a)(4)');
   xml = removeParagraphsWithExactText(xml, 'Academic Present Levels');
   xml = replaceText(xml, 'Academic Record Review from latest Evaluation Report:', 'Academic Present Levels:');
   xml = replaceText(xml, 'Ages 3 through 5 (age of the Dec. 1 that follows the date of the IEP)', 'Ages 3 through 5 (age on the IEP meeting date)');
@@ -173,23 +225,26 @@ function pruneTemplate(zip, data) {
   xml = removeRowsBetween(xml, 'General Education Preschool Services', 'Educational Environment');
 
   const serviceDeliveryStatements = getServiceDeliveryStatements(data);
-  const hasServiceDeliveryStatements = serviceDeliveryStatements.length > 0;
-  const serviceLoop = '{#serviceDeliveryStatements}{serviceType}: {serviceStatement}\n{/serviceDeliveryStatements}';
+  const presentLevels = getPresentLevels(data);
   xml = replaceParagraphText(xml, '{piInterviewer}', '{piInterviewer} interviewed {studentName}’s parent/guardian, {piParent}, on {piDate}.');
-  xml = replaceText(xml, '{mhServiceDelivery}', serviceLoop);
+  xml = replaceParagraphWithLoop(
+    xml, '{mhServiceDelivery}', 'serviceDeliveryStatements',
+    'Service delivery statement — {serviceType}: {serviceStatement}',
+  );
   xml = removeParagraphsContaining(xml, '{relatedServiceStatement}');
-  xml = replaceParagraphText(xml, 'Speech and Language Present', 'Service Delivery Statement Present Levels');
-  xml = replaceParagraphTag(xml, '{slpLevels}', '{#presentLevelStatements}{serviceType}: {presentLevelStatement}\n{/presentLevelStatements}');
+  xml = replaceParagraphText(xml, 'Speech and Language Present', 'Present Levels');
+  xml = replaceParagraphTag(xml, '{slpLevels}', '{#presentLevels}{provider}: {presentLevel}\n{/presentLevels}');
   for (const oldTag of ['{slpReportedBy}', '{otReportedBy}', '{otLevels}', '{ptReportedBy}', '{ptLevels}', '{semhLevels}']) {
     xml = removeParagraphsContaining(xml, oldTag);
   }
   for (const heading of ['Occupational Therapy Present Levels', 'Physical Therapy Present', 'Social Emotional and Mental Health Present Levels']) {
     xml = removeParagraphsContaining(xml, heading);
   }
-  if (!hasServiceDeliveryStatements) {
-    xml = removeParagraphsContaining(xml, '{#presentLevelStatements}');
-    xml = removeParagraphsContaining(xml, 'Service Delivery Statement Present Levels');
+  if (!presentLevels.length) {
+    xml = removeParagraphsContaining(xml, '{#presentLevels}');
+    xml = removeParagraphsWithExactText(xml, 'Present Levels');
   }
+  xml = appendAbsentPeopleTable(xml);
 
   if (!showEarlyChildhoodEnvironment(data)) {
     xml = removeRowsBetween(xml, 'Ages 3 through 5', 'Ages 6 to 21');
@@ -208,7 +263,7 @@ function pruneTemplate(zip, data) {
 
   xml = removePwnTableTail(xml);
   zip.file('word/document.xml', xml);
-  return serviceDeliveryStatements;
+  return { serviceDeliveryStatements, presentLevels };
 }
 
 export function buildTemplateData(d) {
@@ -226,7 +281,6 @@ export function buildTemplateData(d) {
     'nextReviewDate', 'initialEligDate', 'consentEvalDate', 'psSignDate', 'piDate', 'cmDate'];
   for (const [k, v] of Object.entries(d)) if (typeof v === 'string' || typeof v === 'number') t[k] = String(v);
   for (const k of dateKeys) t[k] = fmtDate(d[k]);
-  t.attGenEd = '';
 
   for (const k of ['homeLanguage', 'studentLanguage']) if (d[k] === 'Other') t[k] = s(k + 'Other') || 'Other';
   for (const k of ['primaryDisabilityPre', 'primaryDisabilityPost', 'secondaryDisabilityPre', 'secondaryDisabilityPost']) {
@@ -275,8 +329,20 @@ export function buildTemplateData(d) {
   for (let i = 0; i < 7; i++) t[`c_env_${i}`] = box(d.envSchool === String(i));
 
   // repeating sections
-  t.others = (d.others || []).map(o => ({ oName: o.oName || '', oTitle: o.oTitle || '', oAgency: o.oAgency || '' }));
+  for (const key of ['attStudent', 'attParent1', 'attParent2', 'attSped', 'attSpedTeacher']) {
+    t[key] = withSignatureLine(d[key]);
+  }
+  t.attGenEd = withSignatureLine(d.attDistrictRep);
+  t.others = (d.others || []).map(o => ({
+    oName: withSignatureLine(o.oName), oTitle: o.oTitle || '', oAgency: o.oAgency || '',
+  }));
   if (!t.others.length) t.others = [{ oName: '', oTitle: '', oAgency: '' }];
+  t.absentPeople = (d.absentPeople || []).map(person => ({
+    absentName: person.name || '',
+    absentTitle: person.title || '',
+    unableToAttend: box(person.unableToAttend),
+    excusalRequired: box(person.excusalRequired),
+  }));
 
   t.prevGoals = (d.prevGoals || []).map((g, index) => ({
     domain: g.domain || '',
@@ -290,9 +356,10 @@ export function buildTemplateData(d) {
     serviceType: entry.serviceType.trim(),
     serviceStatement: textWithImages(entry.statement, entry.statementImages, `serviceDeliveryStatements_${index}_service`),
   }));
-  t.presentLevelStatements = serviceDeliveryStatements.map((entry, index) => ({
-    serviceType: entry.serviceType.trim(),
-    presentLevelStatement: textWithImages(entry.statement, entry.statementImages, `serviceDeliveryStatements_${index}_present`),
+  const presentLevels = getPresentLevels(d);
+  t.presentLevels = presentLevels.map(entry => ({
+    provider: entry.provider,
+    presentLevel: textWithImages(entry.level, entry.levelImages, `presentLevels_${entry.index}_level`),
   }));
 
   t.goals = (d.goals || []).map((g, i) => {
@@ -436,8 +503,13 @@ function addInlineTextImages(zip, data, drawingTemplate) {
       .forEach((image, imageIndex) => {
         if (!image?.data) return;
         images.set(imageMarker(`serviceDeliveryStatements_${index}_service`, imageIndex), image);
-        images.set(imageMarker(`serviceDeliveryStatements_${index}_present`, imageIndex), image);
       });
+  });
+  (Array.isArray(data.presentLevels) ? data.presentLevels : []).forEach((entry, index) => {
+    const sourceIndex = entry.index ?? index;
+    (Array.isArray(entry.levelImages) ? entry.levelImages : [])
+      .forEach((image, imageIndex) => image?.data
+        && images.set(imageMarker(`presentLevels_${sourceIndex}_level`, imageIndex), image));
   });
   if (!images.size) return;
 
@@ -520,7 +592,7 @@ function buildEmptyGoal() {
 export function renderDocx(templateArrayBuffer, data) {
   const zip = new PizZip(templateArrayBuffer);
   const drawingTemplate = findVinelandDrawing(zip);
-  const serviceDeliveryStatements = pruneTemplate(zip, data);
+  const { serviceDeliveryStatements, presentLevels } = pruneTemplate(zip, data);
   embedVinelandImage(zip, data.vinelandImage);
   const doc = new Docxtemplater(zip, {
     paragraphLoop: true,
@@ -529,7 +601,7 @@ export function renderDocx(templateArrayBuffer, data) {
   });
   doc.render(buildTemplateData(data));
   const result = doc.getZip();
-  addInlineTextImages(result, { ...data, serviceDeliveryStatements }, drawingTemplate);
+  addInlineTextImages(result, { ...data, serviceDeliveryStatements, presentLevels }, drawingTemplate);
   return result.generate({
     type: typeof window === 'undefined' ? 'nodebuffer' : 'blob',
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

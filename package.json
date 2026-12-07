@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "build:single": "vite build --mode single",
-    "test:docx": "node test/sample.mjs && echo Wrote test/out.docx"
+    "test:docx": "node test/sample.mjs && node test/other-documents.mjs && echo Wrote test/out.docx"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.29.0",
