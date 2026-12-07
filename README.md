@@ -151,6 +151,8 @@ Signed-in users need at least read access to the Current Clients list.
 
 ## Notes
 
+- In Present Levels, image uploads are available only for Academic Present Levels,
+  provider present levels, previous-goal Progress/Data, and the Vineland-III score grid.
 - The Vineland-III score grid image is left in the template as is. Paste the grid into
   the generated document.
 - Service frequencies are entered in minutes. Each service fills one column, and totals are shown in hours (HPD/HPW/HPM).

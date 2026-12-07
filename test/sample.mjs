@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import PizZip from 'pizzip';
 import { buildTemplateData, renderDocx } from '../src/generate.js';
-import { missingRequired } from '../src/schema.js';
+import { missingRequired, SECTIONS } from '../src/schema.js';
+const presentLevelsSection = SECTIONS.find(section => section.id === 'plaafp');
+const imageTextFields = presentLevelsSection.fields.flatMap(field => field.type === 'repeat'
+  ? field.fields.filter(child => child.type === 'textareaImages').map(child => child.key)
+  : field.type === 'textareaImages' ? [field.key] : []);
+assert.deepEqual(imageTextFields.sort(), ['academicRecordReview', 'level', 'progress']);
 const long = 'Jordan benefits from visual supports and frequent movement breaks throughout the day. '.repeat(6);
 const d = {
   legalName: 'Jordan Alexander Sample', studentName: 'Jordan', pronoun: 'their', dob: '2012-03-14', meetingDate: '2026-11-11',
