@@ -112,12 +112,12 @@ function VinelandImageField({ id, value, onChange, help }) {
   </div>;
 }
 
-function ImageTextArea({ id, value, images = [], onChange, onImagesChange }) {
+function ImageTextArea({ id, value, images = [], onChange, onImagesChange, maxImages = 6 }) {
   const [error, setError] = useState('');
   async function addFiles(files) {
     if (!files.length) return;
-    if (images.length + files.length > 6) {
-      setError('You can add up to 6 images to this field.');
+    if (images.length + files.length > maxImages) {
+      setError(`You can add up to ${maxImages} images to this field.`);
       return;
     }
     setError('');
@@ -141,7 +141,7 @@ function ImageTextArea({ id, value, images = [], onChange, onImagesChange }) {
     <AutoText id={id} value={value} onChange={onChange} onPaste={paste} />
     <div className="image-actions">
       <label className="mini" htmlFor={`${id}-upload`}>Upload images</label>
-      <span className="help">Or paste an image into the text box · up to 6 images</span>
+      <span className="help">Or paste an image into the text box · up to {maxImages} images</span>
       <input id={`${id}-upload`} className="image-file" type="file" accept="image/*" multiple
         onChange={event => { addFiles([...event.target.files]); event.target.value = ''; }} />
     </div>
@@ -186,7 +186,7 @@ export function Field({ f, data, set, idPrefix = '', rootData = data }) {
     case 'textareaImages':
       return <div className="field wide">{label}
         <ImageTextArea id={id} value={v} images={data[`${f.key}Images`]}
-          onChange={x => set(f.key, x)} onImagesChange={x => set(`${f.key}Images`, x)} />
+          onChange={x => set(f.key, x)} onImagesChange={x => set(`${f.key}Images`, x)} maxImages={f.maxImages} />
         {help}</div>;
     case 'image':
       return <VinelandImageField id={id} value={v} onChange={x => set(f.key, x)} help={f.help} />;

@@ -195,23 +195,24 @@ export const SECTIONS = [
   {
     id: 'plaafp', title: 'Present Levels',
     fields: [
+      { type: 'note', label: 'You can also add photos to the Word document after it is generated.' },
       { type: 'heading', label: 'Strengths, preferences, interests' },
       { type: 'text', key: 'attendingSince', label: '[Name] has been attending Evoke since…' },
       { type: 'textarea', key: 'enjoys', label: 'During this time [Name] has enjoyed…' },
       { type: 'textarea', key: 'staffDescribe', label: 'Staff describes [Name] as…' },
       { type: 'heading', label: 'Academic present levels' },
       { type: 'text', key: 'academicReportedBy', label: 'Reported by' },
-      { type: 'textareaImages', key: 'academicRecordReview', label: 'Academic Present Levels' },
+      { type: 'textareaImages', key: 'academicRecordReview', label: 'Academic Present Levels', maxImages: 10 },
       { type: 'textarea', key: 'dailyWork', label: 'Daily work' },
       { type: 'textarea', key: 'attendance', label: 'Attendance',
         help: 'State that attendance is not a concern, or document concerns and relevant considerations.' },
       { type: 'repeat', key: 'presentLevels', label: 'Present levels by service provider', itemLabel: 'Present level', fields: [
         { type: 'select', key: 'provider', label: 'Service provider', options: PRESENT_LEVEL_PROVIDERS },
-        { type: 'textareaImages', key: 'level', label: 'Present levels' },
+        { type: 'textareaImages', key: 'level', label: 'Present levels', maxImages: 10 },
       ] },
       { type: 'repeat', key: 'prevGoals', label: 'Previous goal progress', itemLabel: 'Previous goal', fields: [
         { type: 'text', key: 'domain', label: 'Domain' }, { type: 'textarea', key: 'prevGoal', label: 'Previous goal' },
-        { type: 'textareaImages', key: 'progress', label: 'Progress/Data' }, { type: 'textarea', key: 'recommendation', label: 'Recommendation' }] },
+        { type: 'textareaImages', key: 'progress', label: 'Progress/Data', maxImages: 10 }, { type: 'textarea', key: 'recommendation', label: 'Recommendation' }] },
       { type: 'textarea', key: 'structuredObs', label: 'Structured observation' },
       { type: 'textarea', key: 'unstructuredObs', label: 'Unstructured observation' },
       { type: 'heading', label: 'Parent interview' },

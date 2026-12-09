@@ -133,6 +133,12 @@ assert.match(serviceStatementXml, /Speech-language/);
 assert.match(serviceStatementXml, /Occupational therapist/);
 assert.match(serviceStatementXml, /Service delivery statement — Mental health/);
 
+const tenImages = Array.from({ length: 10 }, () => presentLevel.levelImages[0]);
+const manyImagesDoc = new PizZip(renderDocx(tpl, {
+  ...d, presentLevels: [{ ...presentLevel, levelImages: tenImages }],
+}));
+assert.equal((manyImagesDoc.file('word/document.xml').asText().match(/<w:drawing>/g) || []).length, 10);
+
 const noServiceStatements = renderText({ ...d, serviceDeliveryStatements: [] });
 assert.doesNotMatch(noServiceStatements, /Present Levels[\s\S]*Occupational therapist/);
 assert.doesNotMatch(noServiceStatements, /Service delivery statement —/);
