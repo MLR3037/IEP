@@ -107,6 +107,11 @@ input.other { margin-top:6px; }
 .utility-fields { max-width:1100px; }
 .utility-actions { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:22px; }
 .utility-success { color:#4e6b3a; font-size:14px; }
+.feedback-container { grid-column:1/-1; overflow:auto; }
+.feedback-container[hidden] { display:none; }
+.feedback-form { max-width:700px; margin-top:20px; }
+.feedback-fields { display:flex; flex-direction:column; gap:16px; border:0; margin:0; padding:0; }
+.feedback-fields ul { margin:0; padding-left:20px; }
 .resource-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,420px)); gap:14px; }
 .resource-card { display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-height:86px; padding:16px; text-align:left; color:inherit; text-decoration:none; background:#fff; border:1px solid var(--line); border-radius:10px; }
 .resource-card:hover { border-color:#bdb8ad; background:#fbfaf7; }

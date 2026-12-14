@@ -210,6 +210,29 @@ function appendAbsentPeopleTable(xml) {
   return xml.slice(0, insertionPoint) + section + xml.slice(insertionPoint);
 }
 
+function appendEvaluationReport(xml) {
+  const bodyEnd = xml.lastIndexOf('</w:body>');
+  const section = elementRanges(xml, 'w:sectPr').find(range =>
+    bodyEnd !== -1 && range.end <= bodyEnd && !xml.slice(range.end, bodyEnd).trim());
+  if (!section) throw new Error('The IEP template is missing its final section properties.');
+  const report = `
+<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t>EVALUATION REPORT 300.306</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">Legal Name of Student: {legalName}    DOB: {dob}    State Student ID (SASID): {sasid}    Date: {meetingDate}</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="808080"/><w:left w:val="single" w:sz="4" w:color="808080"/><w:bottom w:val="single" w:sz="4" w:color="808080"/><w:right w:val="single" w:sz="4" w:color="808080"/><w:insideH w:val="single" w:sz="4" w:color="808080"/><w:insideV w:val="single" w:sz="4" w:color="808080"/></w:tblBorders></w:tblPr>
+<w:tblGrid><w:gridCol w:w="4500"/><w:gridCol w:w="3500"/><w:gridCol w:w="2500"/></w:tblGrid>
+<w:tr><w:tc><w:tcPr><w:tcW w:w="4500" w:type="dxa"/></w:tcPr><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Assessment Strategy or Tool:</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:w="3500" w:type="dxa"/></w:tcPr><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Administered by:</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:w="2500" w:type="dxa"/></w:tcPr><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Date Completed:</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr><w:tc><w:tcPr><w:tcW w:w="4500" w:type="dxa"/></w:tcPr><w:p><w:r><w:t>{#evaluationAssessments}{strategy}</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:w="3500" w:type="dxa"/></w:tcPr><w:p><w:r><w:t>{administeredBy}</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:w="2500" w:type="dxa"/></w:tcPr><w:p><w:r><w:t>{dateCompleted}{/evaluationAssessments}</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:r><w:t xml:space="preserve">Date evaluation report was completed: {evaluationReportDate}</w:t></w:r></w:p>
+<w:p><w:r><w:t>Document information from a variety of sources including data in all areas related to the student’s suspected disability.</w:t></w:r></w:p>
+<w:p><w:r><w:t>300.304(c)(4), 300.306(c)(i)-(ii)</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">{evaluationInformation}</w:t></w:r></w:p>`;
+  return xml.slice(0, section.start) + report + xml.slice(section.start);
+}
+
 function pruneTemplate(zip, data) {
   const documentFile = zip.file('word/document.xml');
   if (!documentFile) throw new Error('The IEP template is missing its document body.');
@@ -245,6 +268,7 @@ function pruneTemplate(zip, data) {
     xml = removeParagraphsWithExactText(xml, 'Present Levels');
   }
   xml = appendAbsentPeopleTable(xml);
+  if (data.eligType === 'reeval') xml = appendEvaluationReport(xml);
 
   if (!showEarlyChildhoodEnvironment(data)) {
     xml = removeRowsBetween(xml, 'Ages 3 through 5', 'Ages 6 to 21');
@@ -278,7 +302,7 @@ export function buildTemplateData(d) {
 
   // plain text / textarea / dates
   const dateKeys = ['dob', 'meetingDate', 'amendDate', 'consentServicesDate', 'nextEligDate', 'initialEvalDate',
-    'nextReviewDate', 'initialEligDate', 'consentEvalDate', 'psSignDate', 'piDate', 'cmDate'];
+    'nextReviewDate', 'initialEligDate', 'consentEvalDate', 'psSignDate', 'piDate', 'cmDate', 'evaluationReportDate'];
   for (const [k, v] of Object.entries(d)) if (typeof v === 'string' || typeof v === 'number') t[k] = String(v);
   for (const k of dateKeys) t[k] = fmtDate(d[k]);
 
@@ -343,6 +367,14 @@ export function buildTemplateData(d) {
     unableToAttend: box(person.unableToAttend),
     excusalRequired: box(person.excusalRequired),
   }));
+  t.evaluationAssessments = (d.evaluationAssessments || []).map(assessment => ({
+    strategy: assessment.strategy || '',
+    administeredBy: assessment.administeredBy || '',
+    dateCompleted: fmtDate(assessment.dateCompleted),
+  }));
+  if (d.eligType === 'reeval') {
+    t.evaluationInformation = textWithImages(d.evaluationInformation, d.evaluationInformationImages, 'evaluationInformation');
+  }
 
   t.prevGoals = (d.prevGoals || []).map((g, index) => ({
     domain: g.domain || '',
@@ -486,6 +518,10 @@ function embedVinelandImage(zip, image) {
 
 function addInlineTextImages(zip, data, drawingTemplate) {
   const images = new Map();
+  if (data.eligType === 'reeval') {
+    (Array.isArray(data.evaluationInformationImages) ? data.evaluationInformationImages : [])
+      .forEach((image, index) => image?.data && images.set(imageMarker('evaluationInformation', index), image));
+  }
   for (const key of IMAGE_TEXT_FIELDS) {
     if (key === 'transitionAssessment' && !transitionOn(data)) continue;
     (Array.isArray(data[`${key}Images`]) ? data[`${key}Images`] : [])

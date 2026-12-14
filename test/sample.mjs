@@ -139,6 +139,32 @@ const manyImagesDoc = new PizZip(renderDocx(tpl, {
 }));
 assert.equal((manyImagesDoc.file('word/document.xml').asText().match(/<w:drawing>/g) || []).length, 10);
 
+const evaluation = {
+  ...d, eligType: 'reeval',
+  evaluationAssessments: [
+    { strategy: 'Sample assessment A', administeredBy: 'A. Examiner', dateCompleted: '2026-10-12' },
+    { strategy: 'Sample assessment B', administeredBy: 'B. Examiner', dateCompleted: '2026-11-03' },
+  ],
+  evaluationReportDate: '2026-11-04', evaluationInformation: 'Fictional evaluation findings.',
+  evaluationInformationImages: tenImages,
+};
+const evaluationSection = SECTIONS.find(section => section.id === 'evaluation');
+assert.equal(SECTIONS.at(-1), evaluationSection);
+assert.equal(evaluationSection.showIf(evaluation), true);
+assert.equal(evaluationSection.showIf({ eligType: 'initial' }), false);
+const evaluationXml = new PizZip(renderDocx(tpl, evaluation)).file('word/document.xml').asText();
+for (const value of ['EVALUATION REPORT 300.306', 'Sample assessment A', 'A. Examiner', '10/12/2026',
+  'Sample assessment B', 'B. Examiner', '11/03/2026', '11/04/2026', 'Fictional evaluation findings.']) {
+  assert.ok(evaluationXml.includes(value), `Evaluation report should include ${value}`);
+}
+assert.ok(evaluationXml.indexOf('EVALUATION REPORT 300.306') > evaluationXml.indexOf('A copy of the IEP has been provided'));
+assert.match(evaluationXml, /<w:p><w:pPr><w:pageBreakBefore\/><\/w:pPr><w:r><w:rPr>.*?<\/w:rPr><w:t>EVALUATION REPORT 300\.306<\/w:t><\/w:r><\/w:p>/);
+assert.match(evaluationXml, /Fictional evaluation findings\.(?:(?!<\/w:p>)[\s\S])*<\/w:p>\s*<w:sectPr\b[^>]*>[\s\S]*<\/w:sectPr><\/w:body>/);
+assert.equal((evaluationXml.match(/<w:drawing>/g) || []).length, 10);
+const noEvaluationXml = new PizZip(renderDocx(tpl, { ...evaluation, eligType: 'initial' })).file('word/document.xml').asText();
+assert.doesNotMatch(noEvaluationXml, /EVALUATION REPORT 300\.306|Fictional evaluation findings|Sample assessment A/);
+assert.equal((noEvaluationXml.match(/<w:drawing>/g) || []).length, 0);
+
 const noServiceStatements = renderText({ ...d, serviceDeliveryStatements: [] });
 assert.doesNotMatch(noServiceStatements, /Present Levels[\s\S]*Occupational therapist/);
 assert.doesNotMatch(noServiceStatements, /Service delivery statement —/);

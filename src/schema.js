@@ -371,6 +371,20 @@ export const SECTIONS = [
         options: [{ value: '', label: 'Not applicable' }, ...SCHOOL_ENVIRONMENTS.map((l, i) => ({ value: String(i), label: l }))] },
     ],
   },
+  {
+    id: 'evaluation', title: 'Evaluation Report', showIf: d => d.eligType === 'reeval',
+    fields: [
+      { type: 'repeat', key: 'evaluationAssessments', label: 'Assessment strategies or tools', itemLabel: 'Assessment', fields: [
+        { type: 'text', key: 'strategy', label: 'Assessment strategy or tool' },
+        { type: 'text', key: 'administeredBy', label: 'Administered by' },
+        { type: 'date', key: 'dateCompleted', label: 'Date completed' },
+      ] },
+      { type: 'date', key: 'evaluationReportDate', label: 'Date evaluation report was completed' },
+      { type: 'textareaImages', key: 'evaluationInformation', maxImages: 10,
+        label: 'Document information from a variety of sources including data in all areas related to the student’s suspected disability',
+        help: 'Add assessment information and up to 10 screenshots.' },
+    ],
+  },
 ];
 
 const YN_TYPES = ['yesno', 'yesnona', 'yesnoni'];
@@ -380,21 +394,24 @@ export const isRequired = f => !!f.required || YN_TYPES.includes(f.type) || f.ty
 // Required questions that are visible but unanswered, per section.
 export function missingRequired(d) {
   const out = [];
-  for (const s of SECTIONS) for (const f of s.fields) {
-    if (f.showIf && !f.showIf(d)) continue;
-    if (f.type === 'prepost') {
-      for (const r of f.rows) for (const [suffix, when] of [['Pre', 'prior to meeting'], ['Post', 'after meeting']]) {
-        if (r['options' + suffix] && !d[r.key + suffix]) out.push({ section: s.id, sectionTitle: s.title, key: r.key + suffix, label: `${r.label} (${when})` });
+  for (const s of SECTIONS) {
+    if (s.showIf && !s.showIf(d)) continue;
+    for (const f of s.fields) {
+      if (f.showIf && !f.showIf(d)) continue;
+      if (f.type === 'prepost') {
+        for (const r of f.rows) for (const [suffix, when] of [['Pre', 'prior to meeting'], ['Post', 'after meeting']]) {
+          if (r['options' + suffix] && !d[r.key + suffix]) out.push({ section: s.id, sectionTitle: s.title, key: r.key + suffix, label: `${r.label} (${when})` });
+        }
+        continue;
       }
-      continue;
+      if (!f.key || !isRequired(f)) continue;
+      if (f.type === 'select' && d[f.key] === 'Other' && !(d[f.key + 'Other'] || '').trim()) {
+        out.push({ section: s.id, sectionTitle: s.title, key: f.key + 'Other', label: f.label + ' (Other — please specify)' });
+        continue;
+      }
+      const v = d[f.key];
+      if (v === undefined || v === null || v === '') out.push({ section: s.id, sectionTitle: s.title, key: f.key, label: f.label });
     }
-    if (!f.key || !isRequired(f)) continue;
-    if (f.type === 'select' && d[f.key] === 'Other' && !(d[f.key + 'Other'] || '').trim()) {
-      out.push({ section: s.id, sectionTitle: s.title, key: f.key + 'Other', label: f.label + ' (Other — please specify)' });
-      continue;
-    }
-    const v = d[f.key];
-    if (v === undefined || v === null || v === '') out.push({ section: s.id, sectionTitle: s.title, key: f.key, label: f.label });
   }
   return out;
 }
@@ -402,7 +419,7 @@ export function missingRequired(d) {
 export function defaultData() {
   const d = {
     pronoun: 'their', others: [], absentPeople: [], prevGoals: [], goals: [], services: [],
-    serviceDeliveryStatements: [], presentLevels: [],
+    serviceDeliveryStatements: [], presentLevels: [], evaluationAssessments: [],
   };
   for (const s of SECTIONS) for (const f of s.fields) if (f.default !== undefined) d[f.key] = f.default;
   return d;

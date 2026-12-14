@@ -50,6 +50,7 @@ const safe = s => (s || 'Unnamed').replace(/["*:<>?/\\|#%]/g, '').trim();
 // Shared with the caseload loader
 export const sp = {
   graph: (...a) => g(...a),
+  driveByName: (...a) => driveByName(...a),
   uploadStandingIep: (...a) => sharepointStore.uploadStandingIep(...a),
   get siteId() { return siteId; },
   get account() { return account; },

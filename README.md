@@ -49,6 +49,42 @@ npm run dev          # demo mode unless .env.local is filled in
 3. Copy `.env.example` to `.env.local` and fill it in.
 4. `npm run build` and deploy `dist/` like the other Evoke apps.
 
+## Feedback setup
+
+On the existing IEP SharePoint site, create a list named **IEP Feedback** with these
+columns (create them with the exact names below so their internal names match):
+
+| Column | Type |
+|---|---|
+| Title | Existing single-line text column |
+| Topic | Choice: Feature request, Bug report, Question, Other |
+| Details | Multiple lines of text, plain text |
+| Attachment1 | Single line of text |
+| Attachment2 | Single line of text |
+
+Create a separate document library named **IEP Feedback Attachments** on the same site.
+Grant users permission to create and edit feedback list items and add files to the
+library; grant reviewers access to both.
+The list's built-in **Created By** records the signed-in submitter. Attachment columns
+contain SharePoint file URLs, not native list attachments. To display each as a clickable
+link, use SharePoint's *Format this column → Advanced mode* with this JSON for each
+attachment column:
+
+```json
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/sp/v2/column-formatting.schema.json",
+  "elmType": "a",
+  "attributes": { "href": "@currentField", "target": "_blank", "rel": "noopener noreferrer" },
+  "style": { "display": "=if(@currentField == '', 'none', '')" },
+  "txtContent": "Open attachment"
+}
+```
+
+Each request accepts up to two files of 10 MB each. Feedback is unavailable in demo
+mode. Do not include student-identifying information or records in feedback. If an
+attachment fails after the request is created, retry in the app before navigating away
+or check the list before starting another request.
+
 ## Changing the Word template
 
 The template was produced from `setup/IEP_Template_original.docx` by
@@ -137,6 +173,10 @@ Signed-in users need at least read access to the Current Clients list.
 - **ACCESS scores:** both score fields appear and are required only when the student is marked as having limited English proficiency.
 - **Educational environment:** ages 3–5 see early-childhood choices, ages 6–21 see school-age choices, and both are shown when age is unknown.
 - **Present levels:** the attendance field guides staff to note whether attendance is a concern and document relevant concerns or considerations.
+- **Reevaluation:** selecting Reevaluation under Eligibility adds an Evaluation Report at the end
+  of the section list. Enter assessment tools, who administered them and completion dates,
+  the report date, and evaluation information with up to 10 screenshots. The report is included
+  at the end of the generated Word document on a new page, only for reevaluations.
 - **Word document sections:** the General Education Teacher attendee, General Education Preschool Services, and Prior Written Notice sections are omitted.
 - **Race / Ethnicity** use the federal reporting categories (`RACES`, `ETHNICITIES` in `schema.js`).
 - **Other documents:** use the top navigation to fill in the Transfer Student from Within State,

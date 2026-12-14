@@ -6,6 +6,7 @@ import { loadSharePointCaseload, demoCaseload, iepFromStudent } from './caseload
 import { Field } from './Fields.jsx';
 import { renderDocx, fileNameFor, fmtDate } from './generate.js';
 import { OtherDocuments, Resources } from './OtherDocuments.jsx';
+import Feedback from './Feedback.jsx';
 import { defaultOtherDocumentData } from './otherDocuments.js';
 import { localStore } from './storage/localStore.js';
 import { sharepointStore, spConfigured } from './storage/sharepointStore.js';
@@ -46,6 +47,10 @@ function sectionProgress(s, d) {
 function rollForward(rec) {
   const d = structuredClone(rec.data);
   d.prevGoals = (d.goals || []).map(g => ({ domain: g.area || '', prevGoal: g.goal || '', progress: '', recommendation: '' }));
+  delete d.evaluationAssessments;
+  delete d.evaluationReportDate;
+  delete d.evaluationInformation;
+  delete d.evaluationInformationImages;
   for (const k of ['meetingDate', 'psSignDate', 'piDate', 'cmDate', 'amendDate']) d[k] = '';
   for (const k of ['eligType']) d[k] = '';
   d.iepType = 'review';
@@ -284,7 +289,8 @@ export default function App() {
 
   const filtered = useMemo(() => list.filter(r => (r.legalName || '').toLowerCase().includes(q.toLowerCase())), [list, q]);
   const ageKnown = rec && effectiveAge(rec.data) !== null;
-  const visibleSections = SECTIONS.filter(s => s.id !== 'transition' || !ageKnown || isTransitionAge(rec.data));
+  const visibleSections = SECTIONS.filter(s => (!s.showIf || (rec && s.showIf(rec.data)))
+    && (s.id !== 'transition' || !ageKnown || isTransitionAge(rec.data)));
   const sec = visibleSections.find(s => s.id === section) || visibleSections[0];
   const missing = useMemo(() => (rec ? missingRequired(rec.data) : []), [rec]);
   const missingBy = useMemo(() => missing.reduce((m, x) => ({ ...m, [x.section]: (m[x.section] || 0) + 1 }), {}), [missing]);
@@ -309,13 +315,15 @@ export default function App() {
             <button className={view === 'iep' ? 'on' : ''} onClick={() => setView('iep')}>IEPs</button>
             <button className={view === 'otherDocuments' ? 'on' : ''} onClick={() => setView('otherDocuments')}>Other documents</button>
             <button className={view === 'resources' ? 'on' : ''} onClick={() => setView('resources')}>Resources</button>
+            <button className={view === 'feedback' ? 'on' : ''} onClick={() => setView('feedback')}>Feedback</button>
           </nav></div>
         <div className="where">{store.kind === 'local'
           ? <span className="warn">Demo mode — saved in this browser only. Don’t enter real student information.</span>
           : <span>Saved to SharePoint as {sharepointStore.user}</span>}</div>
       </header>
 
-      {view === 'caseload' ? (
+      <div className="feedback-container" hidden={view !== 'feedback'}><Feedback enabled={store.kind === 'sharepoint'} /></div>
+      {view === 'feedback' ? null : view === 'caseload' ? (
         <Caseload caseload={caseload} records={list} loading={clLoading} error={clError}
           onRefresh={loadCaseload} onSaveDates={caseload?.saveDates} onSaveChecklist={caseload?.saveChecklist}
           onUploadStandingIep={caseload?.uploadStandingIep}
