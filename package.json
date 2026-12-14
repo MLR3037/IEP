@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "build:single": "vite build --mode single",
     "test:docx": "node test/sample.mjs && node test/other-documents.mjs && echo Wrote test/out.docx",
-    "test:feedback": "node test/feedback.mjs"
+    "test:feedback": "node test/feedback.mjs",
+    "test:caseload": "node test/caseload.mjs"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.29.0",

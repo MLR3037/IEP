@@ -1,4 +1,4 @@
-// Loads the signed-in teacher's caseload from the existing SharePoint student list,
+// Loads the signed-in user's caseload from the existing SharePoint student list,
 // or sample students in demo mode.
 import { CASELOAD } from './config.js';
 import { sp } from '../storage/sharepointStore.js';
@@ -162,8 +162,10 @@ export async function loadSharePointCaseload() {
   }
   const active = rows.filter(CASELOAD.activeFilter);
   const isAll = CASELOAD.allAccessEmails.map(e => e.toLowerCase()).includes(myEmail);
-  const myName = (me.name || '').toLowerCase();
-  const mine = active.filter(r => (r.caseManagerEmail ? r.caseManagerEmail === myEmail : r.caseManager.toLowerCase() === myName));
+  const myName = (me.name || '').trim().toLowerCase();
+  const mine = active.filter(r =>
+    (r.caseManagerEmail ? r.caseManagerEmail === myEmail : !!myName && r.caseManager.trim().toLowerCase() === myName)
+    || (!!myName && r.mhProvider.trim().toLowerCase() === myName));
   return {
     me: { name: me.name, email: myEmail, allAccess: isAll },
     mine,

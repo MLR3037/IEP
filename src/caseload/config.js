@@ -18,7 +18,7 @@ export const CASELOAD = {
     serviceType: 'Services',         // choice
     program: 'Program',              // choice
     mhServices: 'MentalHealthServices', // choice
-    caseManager: 'Teacher',          // person: decides whose caseload a student is on
+    caseManager: 'Teacher',          // person: student's main case manager
     bcba: 'BCBA',                    // person
     mhProvider: 'MHProvider',        // person
     iepDue: 'IEPDueDate',

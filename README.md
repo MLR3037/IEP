@@ -97,13 +97,15 @@ Loops: `{#goals}…{/goals}`, `{#prevGoals}…{/prevGoals}`, and table rows for
 
 ## Caseload view
 
-The app opens on **My caseload**: the signed-in teacher's students from the existing
+The app opens on **My caseload**: the signed-in teacher's or mental health clinician's students from the existing
 SharePoint student list, with district, grade, classroom, services, disability, DOB/age,
 IEP review / reevaluation due dates, and separate IEP and reevaluation meeting-scheduled columns.
 
-- **Who sees what:** rows whose case manager column matches the signed-in user
-  (person column → by email; text column → by display name). Emails listed in
-  `allAccessEmails` also get an *All students* view with a case-manager filter.
+- **Who sees what:** School Services rows whose Teacher or MHProvider matches the signed-in
+  user's display name appear in My caseload. Teacher remains the case manager. Display names
+  must match and should be unique; this view is not a security boundary, so configure access
+  in SharePoint. Emails listed in `allAccessEmails` also get an *All students* view with a
+  case-manager filter.
 - **Due dates:** taken from the student's latest *final* IEP in the app (Next IEP review /
   Next eligibility meeting). Until a student has one, the list's own due-date columns are used
   (marked "from list").
@@ -153,7 +155,7 @@ IEP review / reevaluation due dates, and separate IEP and reevaluation meeting-s
 **Source:** *Evoke Client Intake → Current Clients* (`/sites/EvokeIntake`). Only entries
 whose **Services** value is *School Services* appear. Columns used:
 Title, ClientDOB, SchoolDistrict, Classroom, Services, Program, MentalHealthServices, Teacher (person,
-decides whose caseload), BCBA, MHProvider, IEPDueDate, ReEvalDueDate, IEPMeetingScheduled,
+main case manager), BCBA, MHProvider (person), IEPDueDate, ReEvalDueDate, IEPMeetingScheduled,
 ReEvalScheduled (date or yes/no), StartDate, ParentGuardianName, Email, SASID, and LASID. SASID
 and LASID must be text columns on Current Clients; their internal names are configured in
 `src/caseload/config.js`. Values entered in an IEP are written back to that student's Current
