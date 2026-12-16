@@ -5,9 +5,10 @@ import { buildTemplateData, renderDocx } from '../src/generate.js';
 import { missingRequired, SECTIONS } from '../src/schema.js';
 const presentLevelsSection = SECTIONS.find(section => section.id === 'plaafp');
 const imageTextFields = presentLevelsSection.fields.flatMap(field => field.type === 'repeat'
-  ? field.fields.filter(child => child.type === 'textareaImages').map(child => child.key)
-  : field.type === 'textareaImages' ? [field.key] : []);
-assert.deepEqual(imageTextFields.sort(), ['academicRecordReview', 'level', 'progress']);
+  ? field.fields.filter(child => child.type === 'textareaImages')
+  : field.type === 'textareaImages' ? [field] : []);
+assert.deepEqual(imageTextFields.map(field => field.key).sort(), ['academicRecordReview', 'level', 'progress']);
+for (const field of imageTextFields) assert.equal(field.maxImages, 20);
 const long = 'Jordan benefits from visual supports and frequent movement breaks throughout the day. '.repeat(6);
 const d = {
   legalName: 'Jordan Alexander Sample', studentName: 'Jordan', pronoun: 'their', dob: '2012-03-14', meetingDate: '2026-11-11',
@@ -134,10 +135,13 @@ assert.match(serviceStatementXml, /Occupational therapist/);
 assert.match(serviceStatementXml, /Service delivery statement — Mental health/);
 
 const tenImages = Array.from({ length: 10 }, () => presentLevel.levelImages[0]);
+const twentyImages = Array.from({ length: 20 }, () => presentLevel.levelImages[0]);
 const manyImagesDoc = new PizZip(renderDocx(tpl, {
-  ...d, presentLevels: [{ ...presentLevel, levelImages: tenImages }],
+  ...d, academicRecordReviewImages: twentyImages,
+  presentLevels: [{ ...presentLevel, levelImages: twentyImages }],
+  prevGoals: [{ domain: 'Reading', progress: 'Progressing', progressImages: twentyImages }],
 }));
-assert.equal((manyImagesDoc.file('word/document.xml').asText().match(/<w:drawing>/g) || []).length, 10);
+assert.equal((manyImagesDoc.file('word/document.xml').asText().match(/<w:drawing>/g) || []).length, 60);
 
 const evaluation = {
   ...d, eligType: 'reeval',
